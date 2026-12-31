@@ -51,3 +51,14 @@ Husens läge och form, vägar, vatten, skog, parker och terräng kommer från ö
 - Höjddata: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, AWS Open Data)
 - [three.js](https://threejs.org), MIT (`public/vendor/THREE-LICENSE`)
 - Texturer, fordon och träd är skapade för projektet av skripten i `tools/`
+
+## Hela staden som en fil (.glb och .blend)
+
+    pip install numpy scipy pillow bpy
+    python tools/export_city.py public ut
+
+Skriver `ut/lidkoping.glb` och `ut/lidkoping.blend` (cirka 100 respektive 80 MB, därför inte incheckade).
+Båda visar sommar i dagsljus med inbäddade texturer; väder, årstider och nattljus finns bara i webbversionen.
+I `.blend` är varje hus ett eget objekt och träd, bilar och lyktstolpar är instanser. I `.glb` är allt
+sammanslaget per stadsdel och material, bilarna förenklade och skogen utglesad så att den går att visa i realtid.
+Kartdata: © OpenStreetMap contributors, Overture Maps Foundation, Microsoft (ODbL).
