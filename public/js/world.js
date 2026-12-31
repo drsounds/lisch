@@ -4,6 +4,7 @@ import { U, TILE_MATERIALS, LEAF_COLOR, leafMaterial, barkMaterial, objectMateri
 import { waterMaterial } from './water.js';
 
 const get = async (u, k = 'text') => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r[k](); };
+const bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer;
 const inside = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 const bounds = r => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < r.length; i += 2) { a = Math.min(a, r[i]); c = Math.max(c, r[i]); b = Math.min(b, r[i + 1]); d = Math.max(d, r[i + 1]); } return [a, b, c, d]; };
 const inBox = (b, x, z, m = 0) => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m;
@@ -13,7 +14,7 @@ export class World {
 
   async load(progress) {
     const b = this.base, tex = (n, srgb) => new Promise((ok, no) => new THREE.TextureLoader().load(`${b}/${n}`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, () => no(new Error(n))));
-    const [W, H, WL, TR, mtl, vmtl, grass, asphalt, dirt, noise, leaves, ma, mb] = await Promise.all([get(`${b}/data/world.json`, 'json'), get(`${b}/data/heights.bin`, 'arrayBuffer'), get(`${b}/data/water.bin`, 'arrayBuffer'), get(`${b}/data/trees.bin`, 'arrayBuffer'), get(`${b}/models/lidkoping.mtl`), get(`${b}/models/fordon.mtl`),
+    const [W, H, WL, TR, mtl, vmtl, grass, asphalt, dirt, noise, leaves, ma, mb] = await Promise.all([get(`${b}/data/world.json`, 'json'), get(`${b}/data/heights.txt`).then(bytes), get(`${b}/data/water.txt`).then(bytes), get(`${b}/data/trees.txt`).then(bytes), get(`${b}/models/lidkoping.mtl`), get(`${b}/models/fordon.mtl`),
       tex('textures/grass.jpg', 1), tex('textures/asphalt.jpg', 1), tex('textures/dirt.jpg', 1), tex('textures/noise.png'), tex('textures/leaves.png'), tex('data/mask_a.png'), tex('data/mask_b.png')]);
     this.W = W; this.H = new Int16Array(H); this.WL = new Int16Array(WL); this.mtlText = mtl; this.mtl = parseMtl(mtl); this.vmtl = parseMtl(vmtl); this.slope = slopeFrom(this.H, W);
     U.uGrass.value = grass; U.uAsphalt.value = asphalt; U.uDirt.value = dirt; U.uNoise.value = noise; U.uLeaves.value = leaves; for (const m of [ma, mb]) { m.flipY = false; m.needsUpdate = true; m.wrapS = m.wrapT = THREE.ClampToEdgeWrapping; } U.uMaskA.value = ma; U.uMaskB.value = mb;

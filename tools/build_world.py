@@ -5,7 +5,7 @@
 Koordinater i alla filer: meter, X = öster, Y = upp (0 = Vänerns yta, +44 m ö.h.), Z = söder.
 Origo är Nya stadens torg. Filerna kan öppnas direkt i Blender (Y upp, -Z framåt).
 """
-import json, math, os, sys, hashlib
+import base64, hashlib, json, math, os, sys
 from collections import Counter, defaultdict
 from multiprocessing import Pool
 import numpy as np, shapely
@@ -41,6 +41,11 @@ def load(t):
         if g.is_empty or not g.intersects(world): continue
         out.append((g, r['p']))
     return out
+
+
+def b64(name, a):
+    """Binärdata som text, så att filerna kan ligga på vilken webbplats som helst."""
+    open(f'{OUT}/data/{name}.txt', 'w').write(base64.b64encode(a.tobytes()).decode())
 
 
 def rnd(*k):
@@ -684,9 +689,9 @@ def main():
             for l in ([g] if g.geom_type == 'Point' else [l.interpolate(d) for l in lines(g) for d in np.arange(0, l.length, 9)]): T.append(np.array([[l.x, l.y, 1, 1.05]]))
     T = np.vstack(T); T = T[(T[:, 0] > W0) & (T[:, 0] < W0 + SIZE - 1) & (T[:, 1] > S0) & (T[:, 1] < S0 + SIZE - 1)]
     rec = np.zeros(len(T), dtype=[('x', '<u2'), ('n', '<u2'), ('k', 'u1'), ('s', 'u1')])
-    rec['x'] = (T[:, 0] - W0) * 5; rec['n'] = (T[:, 1] - S0) * 5; rec['k'] = T[:, 2]; rec['s'] = T[:, 3] * 100; rec.tofile(f'{OUT}/data/trees.bin')
+    rec['x'] = (T[:, 0] - W0) * 5; rec['n'] = (T[:, 1] - S0) * 5; rec['k'] = T[:, 2]; rec['s'] = T[:, 3] * 100; b64('trees', rec)
     print('träd', len(rec), 'hus', len(B))
-    (H * 100).round().astype('<i2').tofile(f'{OUT}/data/heights.bin'); (W * 100).round().astype('<i2').tofile(f'{OUT}/data/water.bin')
+    b64('heights', (H * 100).round().astype('<i2')); b64('water', (W * 100).round().astype('<i2'))
 
     # ---- markmasker
     N = 4096; k = N / SIZE
