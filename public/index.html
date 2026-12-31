@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Lidköping, fri värld</title>
+<meta name="claude:search" content="Open world-simulator av Lidköping i 3D med WebGL. Gå, kör bil och flyg över staden, Lidan och Vänern. Välj datum, klockslag, årstid och väder. Byggd av öppna kartdata med .obj-modeller. Spel, stadssimulator, flygsimulator, körsimulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<style>
+:root{--ink:#f5f3ec;--dim:#c3cad0;--glass:rgba(16,26,36,.80);--line:rgba(255,255,255,.16);--sign:#f3c41b;--blue:#0a5ea8;--red:#c4281b;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#101a24;color:var(--ink);font:16px/1.4 Overpass,"Helvetica Neue",Arial,sans-serif;color-scheme:dark;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:8px;min-height:44px;padding:6px 12px}
+button:hover{background:rgba(255,255,255,.15)}
+button[aria-pressed=true]{background:var(--sign);border-color:var(--sign);color:#14181c;font-weight:600}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hud{position:fixed;opacity:0;pointer-events:none;transition:opacity .4s}
+.play .hud{opacity:1}.play .hud.on{pointer-events:auto}.clean .hud{opacity:0;pointer-events:none}
+#where{top:calc(14px + var(--t));left:calc(14px + var(--l));display:flex;align-items:center;gap:10px}
+#street{background:var(--blue);border:2px solid #fff;border-radius:7px;padding:7px 14px 4px;font-weight:600;font-size:20px;line-height:1.2;max-width:min(52vw,420px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lim{width:46px;height:46px;border-radius:50%;background:var(--sign);border:5px solid var(--red);color:#111;font-weight:800;display:grid;place-items:center;padding-top:3px;font-size:18px}
+#lim[hidden]{display:none}#lim.over{animation:p .5s infinite alternate}@keyframes p{to{transform:scale(1.18)}}
+#rest{position:absolute;top:100%;left:2px;margin-top:6px;font-size:13px;white-space:nowrap;text-shadow:0 1px 3px #000}
+#sum{top:calc(14px + var(--t));right:calc(14px + var(--r));display:flex;gap:8px}
+#open{background:var(--glass);text-align:left;padding:8px 14px 6px;display:grid;grid-template-columns:auto auto;column-gap:12px;align-items:center}
+#clock{font-weight:800;font-size:26px;line-height:1;font-variant-numeric:tabular-nums;grid-row:span 2}#day{font-size:14px;line-height:1.2}#wx{font-size:13px;color:var(--dim);line-height:1.2}
+#panel{position:fixed;top:calc(86px + var(--t));right:calc(14px + var(--r));width:332px;max-height:calc(100dvh - 104px - var(--t) - var(--b));overflow:auto;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:16px;display:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.play #panel.open{display:block}.clean #panel.open{display:none}
+#panel fieldset{border:0;padding:0;margin:0 0 16px}#panel legend{padding:0;margin:0 0 6px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:6px}.row>*{flex:1 1 auto}
+.row button{padding:6px 10px;font-size:15px}
+input[type=date],select{width:100%;min-height:44px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;padding:6px 10px}option{color:#111;background:#fff}
+#time{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;margin:0;cursor:pointer}
+#time::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:var(--sky)}#time::-moz-range-track{height:14px;border-radius:7px;background:var(--sky)}
+#time::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-6px;border-radius:50%;background:#fff;border:4px solid var(--sign)}#time::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--sign)}
+.tl{display:flex;justify-content:space-between;align-items:baseline}.tl b{font-size:20px;font-variant-numeric:tabular-nums}.tl span,.src{font-size:13px;color:var(--dim)}.src{margin:0;line-height:1.45;user-select:text}.src a{color:inherit}
+#nav{left:calc(14px + var(--l));bottom:calc(14px + var(--b))}
+#nav div{position:relative;width:168px;height:168px}#map{width:168px;height:168px;border-radius:50%;border:3px solid #fff;display:block}
+#north{position:absolute;inset:-3px;text-align:center;font-weight:800;font-size:14px;line-height:22px}#north i{display:inline-block;font-style:normal;background:#fff;color:#14181c;border-radius:50%;width:22px;height:22px;margin-top:-9px;padding-top:1px}
+#dash{left:50%;transform:translateX(-50%);bottom:calc(14px + var(--b));display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+#meter{display:flex;align-items:baseline;gap:8px;text-shadow:0 1px 6px rgba(0,0,0,.7)}#spd{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#alt{font-size:22px;font-weight:600;margin-left:12px}
+[data-mode=walk] #meter{display:none}#tb{display:none;width:150px;height:6px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden}#thr{height:100%;background:var(--sign);transform-origin:left}[data-mode=plane] #tb{display:block}
+#modes{display:flex;gap:4px;background:var(--glass);border-radius:12px;padding:5px}#modes button{border-color:transparent;min-width:76px}
+#hint{font-size:14px;white-space:nowrap;text-shadow:0 1px 4px #000,0 0 2px #000}
+#side{right:calc(14px + var(--r));bottom:calc(14px + var(--b));display:flex;gap:8px}#side button{background:var(--glass)}[data-mode=walk] #camb{display:none}#snd[aria-pressed=true]{background:var(--sign)}
+#toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-8px);background:var(--glass);border-radius:10px;padding:12px 18px;opacity:0;transition:.3s;pointer-events:none;max-width:88vw;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
+.touch{display:none}
+#load{position:fixed;inset:0;display:grid;align-content:end;padding:8vmin;background:linear-gradient(#0d2747 0,#36638f 42%,#e8a766 71%,#f3cf8f 74%,#20405a 74.2%,#0e2234 100%);transition:opacity .9s;z-index:5}
+body::after{content:"Läser in platsen";position:fixed;inset:0;display:grid;place-items:center;background:#20405a;font-size:20px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:1}body.wait::after{opacity:1}.hud,#panel{z-index:2}
+#load.done{opacity:0;pointer-events:none}#load svg{position:absolute;left:0;bottom:25.8%;width:100%;height:30%}
+#load h1{position:relative;font-size:clamp(40px,9vw,104px);line-height:.95;margin:0 0 10px;font-weight:800;letter-spacing:-.02em}#load p{position:relative;margin:0 0 14px;max-width:46ch}
+#track{position:relative;width:min(420px,80vw);height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}#bar{height:100%;background:var(--sign);transform:scaleX(.03);transform-origin:left;transition:transform .4s}.err #track{display:none}
+@media(pointer:coarse){.touch{display:block}#hint{display:none}#joy{position:fixed;left:calc(20px + var(--l));bottom:calc(88px + var(--b));width:124px;height:124px;border-radius:50%;background:rgba(16,26,36,.45);border:2px solid var(--line);touch-action:none}#nub{position:absolute;inset:36px;border-radius:50%;background:rgba(255,255,255,.75)}#ped{right:calc(16px + var(--r));bottom:calc(88px + var(--b));display:grid;gap:10px}#ped button{width:84px;height:62px;background:rgba(16,26,36,.6);touch-action:none}[data-mode=walk] #ped{display:none}#nav{bottom:auto;top:calc(74px + var(--t));zoom:.62}}
+@media(max-width:759px){#nav{bottom:auto;top:calc(74px + var(--t));zoom:.62}#hint{display:none}#street{font-size:16px;max-width:44vw}#day{display:none}#wx{font-size:12px;max-width:96px}#clock{font-size:22px}#panel{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + var(--b));max-height:70dvh;z-index:3}#modes button{min-width:62px}#side{bottom:calc(76px + var(--b))}}
+@media(pointer:coarse),(max-width:759px){#side{bottom:auto;top:calc(80px + var(--t))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-mode="walk">
+<canvas id="c" tabindex="-1" aria-label="3D-vy över Lidköping"></canvas>
+<div id="where" class="hud"><span id="street">Lidköping</span><span id="lim" hidden></span><span id="rest"></span></div>
+<div id="sum" class="hud on"><button id="open" aria-expanded="false" aria-controls="panel"><span id="clock">00:00</span><span id="day"></span><span id="wx"></span></button></div>
+<section id="panel" aria-label="Tid, väder och plats">
+<fieldset><legend>Datum</legend><div class="row" style="flex-wrap:nowrap"><input type="date" id="date" min="1950-01-01" max="2099-12-31" aria-label="Datum"><button id="now" style="flex:none">Just nu</button></div>
+<div class="row" style="margin-top:6px"><button data-s="02-04">Vinter</button><button data-s="05-20">Vår</button><button data-s="07-10">Sommar</button><button data-s="10-08">Höst</button></div></fieldset>
+<fieldset><legend class="tl" style="width:100%">Klockslag <b id="tv"></b></legend><input type="range" id="time" min="0" max="1439" aria-label="Klockslag"><div class="tl"><span id="sun"></span></div>
+<div class="row" style="margin-top:6px"><button data-sp="0">Paus</button><button data-sp="1">Normal</button><button data-sp="60">60×</button><button data-sp="600">600×</button></div></fieldset>
+<fieldset><legend>Väder</legend><div class="row"><button data-w="auto">Efter datum</button><button data-w="clear">Klart</button><button data-w="partly">Halvklart</button><button data-w="overcast">Mulet</button><button data-w="rain">Regn</button><button data-w="storm">Åska</button><button data-w="snow">Snö</button><button data-w="fog">Dimma</button></div></fieldset>
+<fieldset><legend>Res till</legend><select id="place" aria-label="Res till plats"></select></fieldset>
+<fieldset><legend>Grafik</legend><div class="row"><button data-q="low">Låg</button><button data-q="mid">Mellan</button><button data-q="high">Hög</button></div></fieldset>
+<p class="src">Kartdata © <a href="https://www.openstreetmap.org/copyright">OpenStreetMaps bidragsgivare</a>, Overture Maps, Microsoft (ODbL). Höjddata: Mapzen/AWS Terrain Tiles. Hushöjder och fasader är uppskattade.</p>
+<button id="close" style="width:100%;margin-top:12px">Stäng</button>
+</section>
+<div id="nav" class="hud"><div><canvas id="map" width="168" height="168" aria-label="Karta"></canvas><span id="north"><i>N</i></span></div></div>
+<div id="dash" class="hud on"><div id="meter"><span id="spd">0</span><span>km/h</span><span id="alt"></span></div><div id="tb"><div id="thr"></div></div><div id="modes" role="group" aria-label="Färdsätt"><button data-m="walk">Gå</button><button data-m="car">Bil</button><button data-m="plane">Flyg</button></div><div id="hint"></div></div>
+<div id="side" class="hud on"><button id="camb">Kamera</button><button id="snd" aria-pressed="false">Ljud</button></div>
+<div id="joy" class="hud on touch"><div id="nub"></div></div>
+<div id="ped" class="hud on touch"><button id="gas">Gas</button><button id="brk">Broms</button></div>
+<div id="toast" role="status"></div>
+<div id="load"><svg viewBox="0 0 1200 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#142c40" d="M0 200v-34h60l8-10 40 0 8 10h40v-22l26-18 26 18v22h70v-14h70l10-16 60 0 10 16v30h30v-60l8-70 3-18 3 18 8 70v60h34v-44l22-16h60l22 16v44h40v-96h36l0-12 20-26v-20l8-10 8 10v20l20 26v12h30v96h50v-28l24-18 24 18v28h60v-120h12v120h50v-50h90v50h40v-26l30-20 30 20v26h200v34z"/></svg><h1>Lidköping</h1><p id="lt">Hämtar kartan</p><div id="track"><div id="bar"></div></div></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
